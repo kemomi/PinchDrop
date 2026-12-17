@@ -1,0 +1,33 @@
+# Unity
+[Ll]ibrary/
+[Ll]ogs/
+[Bb]uild/
+[Bb]uilds/
+[Oo]bj/
+[Mm]emoryCaptures/
+[Uu]nity[Bb]ackup/
+*.apk
+*.aab
+*.unitypackage
+# Large Gaussian binaries and paired JPEGs are fetched by Tools/fetch_assets.sh on the build machine.
+Assets/StreamingAssets/SceneAssets/Gallery/**/*.splat
+Assets/StreamingAssets/SceneAssets/*.sog
+Assets/StreamingAssets/SceneAssets/LeafSamples.json
+Assets/StreamingAssets/SceneAssets/Gallery/*/Photo.jpg
+Assets/StreamingAssets/Phone/*.jpg
+.DS_Store
+__pycache__/
+*.pyc
+# Unity build intermediates and generated artifacts
+.utmp/
+.idea/
+.vs/
+*.csproj
+*.sln
+Assets/XR/
+# XR Interaction Toolkit creates these default settings during editor/test startup.
+Assets/XRI/
+Assets/XRI.meta
+Assets/Scenes/*.unity.meta
+Assets/Artwork/launcher/*.meta
+UserSettings/

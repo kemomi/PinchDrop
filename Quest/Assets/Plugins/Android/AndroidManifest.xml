@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Player settings (application label, icon, package id, orientation, VR entry point) are applied by
+  PinchDrop.Editor.HeadlessBuilder through PlayerSettings and the OpenXR/Meta features. Keeping this
+  manifest minimal avoids merge conflicts with the Unity-generated launcher manifest.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+</manifest>
