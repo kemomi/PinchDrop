@@ -1,0 +1,46 @@
+name: Publish Quest 0.2.0
+on:
+  push:
+    branches: [codex/publish-quest-0.2.0]
+    paths: [.github/workflows/publish-quest.yml]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f3b572ac87e4e850bed73a97182a50f485734e9c
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+      - name: Pack Unity archive
+        working-directory: Quest
+        run: |
+          set -eu
+          mkdir -p upm/Runtime/Plugins/Android dist
+          cp -R Packages/com.pinchdrop.quest/. upm/
+          cp Assets/Plugins/Android/PinchDropGameActivity.java* upm/Runtime/Plugins/Android/
+          cp LICENSE NOTICE Assets/StreamingAssets/SceneAssets/SPZ-LICENSE.txt upm/
+          cp LICENSE NOTICE Assets/StreamingAssets/SceneAssets/SPZ-LICENSE.txt dist/
+          npm pack ./upm --ignore-scripts --pack-destination dist --silent
+          test -s dist/com.pinchdrop.quest-0.2.0.tgz
+          cd dist
+          echo '{"name":"@kemomi/pinchdrop-quest","version":"0.2.0","description":"PinchDrop Quest Unity Package Manager archive for Meta Quest 3","repository":{"type":"git","url":"git+https://github.com/kemomi/PinchDrop.git","directory":"Quest/Packages/com.pinchdrop.quest"},"license":"SEE LICENSE IN LICENSE"}' > package.json
+          echo '# PinchDrop Quest 0.2.0
+          
+          Extract com.pinchdrop.quest-0.2.0.tgz from this distribution and select Install package from tarball in Unity Package Manager. Use Unity 6000.6.12f1 with Android support. This package includes the Android gallery bridge. Do not duplicate it under Assets/Plugins/Android.
+          
+          For the configured app, scenes, Android templates and sample download tools use the Quest directory at https://github.com/kemomi/PinchDrop/tree/quest-v0.2.0/Quest instead. The single-photo preview uses estimated 2.5D relief. See LICENSE and NOTICE for noncommercial terms.' > README.md
+      - name: Publish and verify
+        working-directory: Quest/dist
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          npm publish --ignore-scripts --registry=https://npm.pkg.github.com
+          npm view @kemomi/pinchdrop-quest@0.2.0 version --registry=https://npm.pkg.github.com
