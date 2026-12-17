@@ -1,0 +1,29 @@
+{
+  "name": "com.pinchdrop.quest",
+  "version": "0.2.0",
+  "displayName": "PinchDrop Quest",
+  "description": "Unity C# OpenXR port of PinchDrop for Meta Quest 3 and compatible OpenXR headsets.",
+  "unity": "6000.0",
+  "category": "XR",
+  "keywords": [
+    "meta-quest",
+    "quest-3",
+    "openxr",
+    "xr-hands",
+    "gaussian-splatting"
+  ],
+  "dependencies": {
+    "com.unity.xr.management": "4.5.0",
+    "com.unity.xr.openxr": "1.14.0",
+    "com.unity.xr.interaction.toolkit": "3.1.0",
+    "com.unity.xr.hands": "1.5.0",
+    "com.unity.xr.arfoundation": "6.1.0",
+    "com.unity.xr.meta-openxr": "2.1.1",
+    "com.unity.xr.core-utils": "2.5.1"
+  },
+  "author": {
+    "name": "fbee3157",
+    "url": "https://github.com/fbee3157"
+  },
+  "license": "SEE LICENSE IN LICENSE"
+}

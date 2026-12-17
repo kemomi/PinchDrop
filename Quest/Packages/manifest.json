@@ -1,0 +1,14 @@
+{
+  "dependencies": {
+    "com.unity.inputsystem": "1.20.2",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.xr.management": "4.7.0",
+    "com.unity.xr.openxr": "1.19.0",
+    "com.unity.xr.interaction.toolkit": "3.7.0",
+    "com.unity.xr.hands": "1.10.0",
+    "com.unity.xr.arfoundation": "6.7.1",
+    "com.unity.xr.meta-openxr": "2.7.0",
+    "com.unity.xr.core-utils": "2.6.0"
+  },
+  "scopedRegistries": []
+}

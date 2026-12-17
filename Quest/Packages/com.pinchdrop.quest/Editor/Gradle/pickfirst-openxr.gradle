@@ -1,0 +1,29 @@
+// Injected into every Gradle project of the Unity Android build (see gradle.properties).
+// The OpenXR loader native library ships both inside Unity's player and inside the
+// com.unity.xr.openxr AAR; the merge task fails on the duplicate. Keep the first copy.
+allprojects {
+    plugins.withId('com.android.application') {
+        android {
+            packaging {
+                jniLibs {
+                    pickFirst 'lib/arm64-v8a/libopenxr_loader.so'
+                    pickFirst 'lib/armeabi-v7a/libopenxr_loader.so'
+                    pickFirst 'lib/x86/libopenxr_loader.so'
+                    pickFirst 'lib/x86_64/libopenxr_loader.so'
+                }
+            }
+        }
+    }
+    plugins.withId('com.android.library') {
+        android {
+            packaging {
+                jniLibs {
+                    pickFirst 'lib/arm64-v8a/libopenxr_loader.so'
+                    pickFirst 'lib/armeabi-v7a/libopenxr_loader.so'
+                    pickFirst 'lib/x86/libopenxr_loader.so'
+                    pickFirst 'lib/x86_64/libopenxr_loader.so'
+                }
+            }
+        }
+    }
+}
