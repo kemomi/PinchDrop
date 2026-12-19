@@ -149,6 +149,18 @@ public class PinchDropGameActivity extends UnityPlayerGameActivity {
 
         // Return through Android's existing task instead of relaunching Unity.
         Log.i(TAG, "Picker returned");
+        // Horizon keeps Unity paused behind its 2D shell. Resume only our existing task.
+        android.app.ActivityManager manager = getSystemService(android.app.ActivityManager.class);
+        try {
+            for (android.app.ActivityManager.AppTask task : manager.getAppTasks()) {
+                if (task.getTaskInfo().taskId == getTaskId()) {
+                    task.moveToFront();
+                    break;
+                }
+            }
+        } catch (SecurityException | IllegalArgumentException denied) {
+            Log.w(TAG,"Unable to foreground Unity task",denied);
+        }
         Uri uri = data != null ? data.getData() : null;
         if (resultCode == Activity.RESULT_OK && uri != null) {
             int flags = data.getFlags() &

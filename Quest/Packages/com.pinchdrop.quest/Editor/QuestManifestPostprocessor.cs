@@ -61,6 +61,9 @@ namespace PinchDrop.Editor
             activity.SetAttributeValue(Android + "exported", "true");
             activity.SetAttributeValue(Android + "launchMode", "singleTask");
             activity.SetAttributeValue(Android + "screenOrientation", "landscape");
+            // Keep the Unity player alive as Horizon moves between 2D and immersive displays.
+            activity.SetAttributeValue(Android + "configChanges",
+                "orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|touchscreen|colorMode");
             // UnityPlayerGameActivity derives from Android GameActivity/AppCompatActivity. The
             // legacy UnityThemeSelector is based on android:Theme.Holo and crashes in
             // AppCompatDelegate before Unity can initialize on Quest. Match Unity 6's own

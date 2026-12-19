@@ -127,8 +127,8 @@ namespace PinchDrop.Editor
             PlayerSettings.companyName = "PinchDrop";
             PlayerSettings.productName = "PinchDrop Quest";
             PlayerSettings.applicationIdentifier = "com.pinchdrop.quest";
-            PlayerSettings.bundleVersion = "0.5.0";
-            PlayerSettings.Android.bundleVersionCode = 9;
+            PlayerSettings.bundleVersion = "0.5.1";
+            PlayerSettings.Android.bundleVersionCode = 10;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel32;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
