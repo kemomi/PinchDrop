@@ -3,3 +3,12 @@ Required Notice: Copyright 2026 希彼赫 (XBH). PinchDrop original software.
 PolyForm Noncommercial 1.0.0 applies to the author's original code and documentation. Other commercial uses of the original work require a separate agreement with the author.
 
 Third-party materials keep their own terms. Vision/Vendor/MetalSplatter includes its MIT license. Spark reference code and SPZ carry the notices in Vision/Vendor. Swift Package Manager resolves ZIPFoundation and spz-swift under their own licenses. Apple platform frameworks remain subject to their respective licenses. The four included photographic works, paired models and props are supplied for noncommercial use with PinchDrop. For separate reuse or commercial use contact 希彼赫 (XBH). No Apple ML-SHARP code or pretrained weights are included.
+
+Quest gallery inference:
+Depth Anything V2 Small, quantized ONNX export by onnx-community (Apache-2.0)
+https://huggingface.co/onnx-community/depth-anything-v2-small/tree/4472b7362082ad9968fee890ca0f1e5aca36b93d
+ONNX Runtime Android 1.22.0, Microsoft (MIT) https://github.com/microsoft/onnxruntime
+See Assets/StreamingAssets/Depth-LICENSE.txt and ORT-LICENSE.txt.
+
+MI-GAN, Copyright (c) 2024 Picsart AI Research (PAIR), MIT.
+https://huggingface.co/andraniksargsyan/migan — see Assets/StreamingAssets/MIGAN-LICENSE.txt.

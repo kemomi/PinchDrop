@@ -51,17 +51,14 @@ namespace PinchDrop.Core
         private void OnLibraryReady()
         {
             bootstrap.Library.SceneSelected += OnSceneSelected;
-            SceneEntry firstScene = bootstrap.Library.FirstUsableScene;
-            if (firstScene == null && bootstrap.Library.Scenes.Count > 0)
-                firstScene = bootstrap.Library.Scenes[0];
-            if (firstScene != null)
-                bootstrap.Library.Select(firstScene);
+            // Keep startup free of sample loading until the user makes a selection.
         }
 
         private void OnSceneSelected(SceneEntry entry)
         {
             if (entry == null) return;
 
+            if (reveal != null) reveal.enabled = true;
             SelectedEntry = entry;
             int version = ++_sceneVersion;
             ReleaseLoadedPhoto();
@@ -136,7 +133,7 @@ namespace PinchDrop.Core
         }
 
         /// <summary>Projects one runtime-selected photo as a depth-shaped splat surface.</summary>
-        public int ProjectPhoto(Texture2D photo, string id, string title, string titleEnglish)
+        public int ProjectPhoto(Texture2D photo, string id, string title, string titleEnglish, List<SplatPoint> points)
         {
             if (photo == null)
                 return 0;
@@ -153,7 +150,6 @@ namespace PinchDrop.Core
             ReleaseLoadedPhoto();
             splatRenderer?.Clear();
 
-            List<SplatPoint> points = SinglePhotoSplatGenerator.Generate(photo);
             if (points.Count == 0)
                 return 0;
 
@@ -179,17 +175,15 @@ namespace PinchDrop.Core
 
             if (splatRenderer != null)
             {
-                splatRenderer.LoadWorld(points);
+                splatRenderer.LoadGaussians(points,photo);
                 splatRenderer.LoadProp(ActiveScene.PropPoints);
                 splatRenderer.Place(GalleryPlacementMatrix(bootstrap.CameraReference));
                 splatRenderer.SetRevealProgress(1f);
                 splatRenderer.SetWorldVisible(true);
             }
 
-            photoSurface?.SetPhoto(photo);
-            bootstrap.ImageAdapter?.RegisterReference(
-                photo, ChoreographyConfig.ScreenWidthMM / 1000f, entry.id);
-            reveal?.Prepare(photo, SeedPoints());
+            // Direct gallery projections do not participate in tracked-phone placement.
+            if (reveal != null) reveal.enabled = false;
             bootstrap.SetState(RuntimeState.Revealed);
             return points.Count;
         }
@@ -197,10 +191,10 @@ namespace PinchDrop.Core
         public static Matrix4x4 GalleryPlacementMatrix(Camera camera)
         {
             if (camera == null)
-                return Matrix4x4.TRS(new Vector3(0f, 0f, 1.65f), Quaternion.identity, Vector3.one);
+                return Matrix4x4.TRS(new Vector3(0f, 0f, DepthGaussians.Distance), Quaternion.identity, Vector3.one);
 
             Transform cameraTransform = camera.transform;
-            Vector3 position = cameraTransform.position + cameraTransform.forward * 1.65f - cameraTransform.up * 0.05f;
+            Vector3 position = cameraTransform.position + cameraTransform.forward * DepthGaussians.Distance - cameraTransform.up * 0.05f;
             Quaternion rotation = Quaternion.LookRotation(cameraTransform.forward, cameraTransform.up);
             return Matrix4x4.TRS(position, rotation, Vector3.one);
         }

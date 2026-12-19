@@ -40,6 +40,8 @@ namespace PinchDrop.Editor
 
         private static readonly string[] InteractionOpenXrFeatureIds =
         {
+            "com.unity.openxr.feature.arfoundation-meta-session",
+            "com.unity.openxr.feature.arfoundation-meta-camera",
             "com.unity.openxr.feature.input.handinteraction",
             "com.unity.openxr.feature.input.palmpose",
             "com.unity.openxr.feature.input.oculustouch",
@@ -53,9 +55,7 @@ namespace PinchDrop.Editor
         private static readonly string[] DisabledOpenXrFeatureIds =
         {
             "com.unity.openxr.feature.input.metahandtrackingaim",
-            // The app uses environment passthrough, not protected camera-frame access. Enabling the
-            // AR camera feature would unnecessarily require API 32 and the Meta Session feature.
-            "com.unity.openxr.feature.arfoundation-meta-camera"
+
         };
 
         [MenuItem("PinchDrop/Prepare Project (scene + player)")]
@@ -127,10 +127,10 @@ namespace PinchDrop.Editor
             PlayerSettings.companyName = "PinchDrop";
             PlayerSettings.productName = "PinchDrop Quest";
             PlayerSettings.applicationIdentifier = "com.pinchdrop.quest";
-            PlayerSettings.bundleVersion = "0.2.0";
-            PlayerSettings.Android.bundleVersionCode = 3;
+            PlayerSettings.bundleVersion = "0.5.0";
+            PlayerSettings.Android.bundleVersionCode = 9;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel29;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel32;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
             PlayerSettings.Android.preferredInstallLocation = AndroidPreferredInstallLocation.ForceInternal;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;

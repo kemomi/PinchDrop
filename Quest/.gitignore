@@ -31,3 +31,8 @@ Assets/XRI.meta
 Assets/Scenes/*.unity.meta
 Assets/Artwork/launcher/*.meta
 UserSettings/
+
+Assets/StreamingAssets/depth-v2.onnx
+Assets/Plugins/Android/onnxruntime-android-1.22.0.aar
+
+Assets/StreamingAssets/migan.onnx

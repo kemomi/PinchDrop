@@ -30,7 +30,7 @@ MacBook 负责编译 Android APK；Quest 头显安装并运行应用。本项目
 - 手部追踪、参考图片追踪、透传的 XR 适配器接口；Meta XR Hands 轮询和相机绑定。
 - Android VR Manifest、手部追踪权限和透传相关元数据。
 - 编辑器纯逻辑测试和离线校验脚本。
-- Quest 系统图库选图，以及单张照片在头显内实时生成的深度驱动 2.5D Gaussian billboard 投影。
+- Quest 系统图库选图，以及单张照片在头显内实时生成的AI 相对深度驱动的三维高斯 投影。
 
 ## 3. 目录结构
 
@@ -87,10 +87,10 @@ Unity 保存时会生成 `Assets/Scenes/Main.unity`；该场景二进制不能�
 
 ## 5. 头显内最小操作流程
 
-1. 启动应用后，看向世界空间菜单并按控制器扳机或捏合，点击“从图库选择照片”。
-2. 在 Quest 系统图库中选取 JPEG/PNG；应用会在本机生成约 14k 个带深度起伏的 Gaussian splats，并投影到视野前方。
-3. 第一个预置 `.splat` / `.ply` 场景仍会自动出现；点击 `‹ 上一张` / `下一张 ›` 可切换预置场景。
-4. 捏合手势仍可用于预置场景的“照片 → 掌心 → 展开”编排。
+1. 启动后用左手或右手控制器射线指向“从图库选择照片”（Choose Photo），按扳机。也可看向按钮并捏合，或使用外接键盘 G 键。启动时不自动加载示例。
+2. 在 Quest 系统图库中选取 JPEG/PNG；应用会在本机生成最多 115k 个前景点和额外的遮挡补点，形成具有方向和三轴尺度的 Gaussian splats，并投影到视野前方。成功后菜单隐藏，按 A 或 X 重新打开菜单。
+3. 上一张、下一张切换内置照片。切换时保留当前画面，等待 AI 处理完再替换。翻页不加载大型点云，不遍历私人图库。
+4. 用 +、− 或摇杆上下调节大小，点击百分比恢复 100%。也可按住左或右手柄握把键，向前推放大、拉回缩小。范围是 45%～225%。
 
 高度和深度放置滑杆属于可选高级控制，不是 Quest 基础体验的必需操作。
 
@@ -131,8 +131,8 @@ NUnit 检查需在 Unity 的 **Window → General → Test Runner → EditMode**
 ## 8. 已知实现边界
 
 - **SOG v2 与 SPZ 解码**：旧版 32 字节 SPLAT 和常见 Gaussian PLY 解析已经实现。SOG v2 把量化后的位置、缩放、四元数和 SH0 数据保存在 WebP 归档图片中，仍需要 Unity / WebP 解码器，或离线归档转 PLY / SPLAT 的步骤；SPZ 依赖单独的 SPZ codec，同样仍是解码接口。
-- **单图深度边界**：任意一张照片没有背面和遮挡区域信息。图库路径使用中心显著性、颜色、亮度与局部对比度生成实时 2.5D 深度，不等同于多视角训练得到的完整 3DGS；它提供可绕视的小范围视差投影。
-- **内置 Gaussian 渲染器**：`DefaultSplatPreviewRenderer` 现在使用相机朝向的四边形和高斯 Alpha Shader，最多绘制 24k splats，适合 Quest 单图路径。它没有逐帧深度排序；大型、强遮挡的训练场景仍建议接入 SplatXR。
+- **单图深度边界**：任意一张照片没有背面和遮挡区域信息。图库路径使用 Depth Anything V2 Small 预测相对逆深度，按 1.28 至 2.22 米的虚拟范围反投影。距离未经标定，MI-GAN 估算深度边缘后方的背景，不能恢复真实背面，大角度仍可能有空隙，适合小范围移动观察。
+- **内置 Gaussian 渲染器**：图库模式按视角分桶排序，按双眼投影三维协方差并做透明度合成。旧示例仍使用 24k 预览。构建前执行 `bash Tools/fetch_assets.sh` 以获取模型和 Android 推理库。键盘 D 可用内置照片测试推理。
 - **推荐 Quest 渲染器 SplatXR**：MIT Unity 工具包；其 README 标注 Quest 3 完全支持。BaseRenderer 在 PLY 转 CSV 后消费 CSV TextAsset；可见场景建议控制在约 200k splats 以内。建议从本地磁盘包安装，而不是把源码 vendoring 进本仓库。
 - **照片平面覆盖层**：`PhotoSurfaceRenderer` 跟随追踪到的手机姿态，并接收纯编排输出的 peel 阶段、稳定状态和可见性。它目前是诊断 Quad；最终实现应使用 Unity 材质 / Shader，按 peel 进度显示所选照片纹理。
 - **参考图片追踪**：`TrackedImagePoller` 通过反射读取 AR Foundation `ARTrackedImageManager`，并把姿态、物理宽度和参考名称转发给 `MetaImageTrackingAdapter`；后者保留上游确认延迟和平滑。没有追踪 Provider 时，`ManualForwardImageTrackingAdapter` 在主相机前方保持手机姿态，使状态机可以运行。

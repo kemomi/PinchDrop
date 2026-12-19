@@ -3,6 +3,10 @@ using UnityEngine;
 
 namespace PinchDrop.XR
 {
+    public interface IBimanualInput
+    {
+        bool Tip(bool right, out UnityEngine.Vector3 position, out float gap);
+    }
     public enum PinchHandSide
     {
         None,

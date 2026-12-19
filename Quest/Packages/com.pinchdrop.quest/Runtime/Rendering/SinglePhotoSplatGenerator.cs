@@ -31,8 +31,8 @@ namespace PinchDrop.Rendering
             float heightMeters = widthMeters * aspect;
             float cellWidth = widthMeters / gridWidth;
             float cellHeight = heightMeters / gridHeight;
-            float splatWidth = cellWidth * 0.72f;
-            float splatHeight = cellHeight * 0.72f;
+            float splatWidth = cellWidth * 1.55f;
+            float splatHeight = cellHeight * 1.55f;
             float du = 1f / gridWidth;
             float dv = 1f / gridHeight;
 
@@ -54,7 +54,7 @@ namespace PinchDrop.Rendering
                     float opacity = Mathf.Clamp01(color.a * (0.82f + depth01 * 0.16f));
 
                     Color32 encoded = color;
-                    encoded.a = (byte)Mathf.RoundToInt(opacity * 255f);
+                    encoded.a = 255;
                     result.Add(SplatPoint.Create(
                         new Vector3(localX, localY, localZ),
                         encoded,

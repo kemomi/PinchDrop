@@ -8,6 +8,7 @@ namespace PinchDrop.Rendering
         public Vector3 Position;
         public Color32 Color;
         public float Opacity;
+        public Vector2 PhotoUV; // zero for generated background or external scenes
         public Vector3 Scale;
         public Quaternion Rotation;
 

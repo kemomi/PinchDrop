@@ -286,6 +286,49 @@ namespace PinchDrop.Tests
         }
 
         [Test]
+        public void CompletionMask_TargetsOnlyNearSideAndAddsFartherPoints()
+        {
+            var pixels = new Color32[32*32];
+            var map = new float[pixels.Length];
+            for (int i=0;i<map.Length;i++)
+            {
+                pixels[i]=new Color32(120,100,80,255);
+                map[i]=i%32<16 ? 0 : 1;
+            }
+            var layer = new OcclusionLayer(pixels,32,32,map,32,32);
+            Assert.Greater(layer.Masked,0);
+            Assert.Less(layer.Masked,512*512/2);
+            var points = new List<SplatPoint>();
+            int count = layer.Append(points,new float[512*512*3],1);
+            Assert.Greater(count,0);
+            Assert.IsTrue(points.TrueForAll(g => g.Position.x>0 && g.Position.z>0 && g.PhotoUV==Vector2.zero));
+        }
+
+        [Test]
+        public void DepthGaussians_BackProjectAndPreserveCameraFraming()
+        {
+            var photo = new Texture2D(2,2);
+            try
+            {
+                photo.SetPixels(new[] { Color.red, Color.red, Color.blue, Color.blue });
+                photo.Apply();
+                var input = DepthGaussians.Input(photo,2,2);
+                Assert.Less(input[0], input[2], "model reads top row first");
+                var points = DepthGaussians.Build(photo,new float[] { 1,1,0,0 },2,2);
+                Assert.LessOrEqual(points.Count, DepthGaussians.Budget);
+                var bottom = points[0];
+                var top = points[points.Count-1];
+                Assert.Less(top.Position.z,bottom.Position.z);
+                Assert.AreEqual(-bottom.Position.x/(DepthGaussians.Distance+bottom.Position.z),
+                    top.Position.x/(DepthGaussians.Distance+top.Position.z),1e-5f);
+                Assert.IsTrue(points.TrueForAll(g => g.Scale.z > 0 && g.Scale.z < g.Scale.x));
+                Assert.Throws<ArgumentException>(() => DepthGaussians.Build(photo,new float[4],2,2));
+                Assert.Throws<ArgumentException>(() => DepthGaussians.Build(photo,new float[] {1,0,float.NaN,0},2,2));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(photo); }
+        }
+
+        [Test]
         public void SinglePhotoGenerator_RespectsBudgetAndCreatesDepth()
         {
             var photo = new Texture2D(4, 2, TextureFormat.RGBA32, false);

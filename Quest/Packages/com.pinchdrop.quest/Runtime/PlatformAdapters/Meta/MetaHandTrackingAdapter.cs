@@ -13,7 +13,7 @@ namespace PinchDrop.PlatformAdapters.Meta
     /// the tracked palm joints supply palm center and normal. A small stable-frame debounce prevents
     /// fingertip jitter from firing repeated pinch/release events.
     /// </summary>
-    public class MetaHandTrackingAdapter : IHandTrackingAdapter
+    public class MetaHandTrackingAdapter : IHandTrackingAdapter, IBimanualInput
     {
         private readonly List<XRHandSubsystem> _subsystems = new List<XRHandSubsystem>();
         private XRHandSubsystem _subsystem;
@@ -40,6 +40,19 @@ namespace PinchDrop.PlatformAdapters.Meta
         /// latest pose but stops feeding application reveal input while suppressed.
         /// </summary>
         public void SetGestureSuppressed(bool suppressed) => IsGestureSuppressed = suppressed;
+
+        public bool Tip(bool right, out Vector3 position, out float gap)
+        {
+            position = default;
+            gap = float.PositiveInfinity;
+            if (_subsystem == null || !_subsystem.running || IsGestureSuppressed) return false;
+            var hand = right ? _subsystem.rightHand : _subsystem.leftHand;
+            if (!hand.isTracked || !TryGetJoint(hand,XRHandJointID.IndexTip,out var index) ||
+                !TryGetJoint(hand,XRHandJointID.ThumbTip,out var thumb)) return false;
+            gap = Vector3.Distance(index.position,thumb.position);
+            position = _origin ? _origin.TransformPoint(index.position) : index.position;
+            return true;
+        }
 
         public void Tick()
         {

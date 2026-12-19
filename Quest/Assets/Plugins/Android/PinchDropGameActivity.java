@@ -1,5 +1,8 @@
 package com.pinchdrop.quest;
 
+import ai.onnxruntime.*;
+import java.nio.FloatBuffer;
+import java.util.Collections;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
@@ -29,6 +32,95 @@ public class PinchDropGameActivity extends UnityPlayerGameActivity {
         super.onCreate(savedInstanceState);
     }
 
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        String key = null;
+        switch (event.getKeyCode()) {
+            case android.view.KeyEvent.KEYCODE_N: key = "next"; break;
+            case android.view.KeyEvent.KEYCODE_P: key = "previous"; break;
+            case android.view.KeyEvent.KEYCODE_EQUALS: key = "plus"; break;
+            case android.view.KeyEvent.KEYCODE_MINUS: key = "minus"; break;
+            case android.view.KeyEvent.KEYCODE_0: key = "reset"; break;
+        }
+        if (key != null) {
+            if (event.getAction() == android.view.KeyEvent.ACTION_UP)
+                UnityPlayer.UnitySendMessage(callbackObject, "PhotoShortcut", key);
+            return true;
+        }
+        if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_D) {
+            if (event.getAction() == android.view.KeyEvent.ACTION_UP)
+                UnityPlayer.UnitySendMessage(callbackObject, "PreviewSample", "");
+            return true;
+        }
+        if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_G) {
+            if (event.getAction() == android.view.KeyEvent.ACTION_UP)
+                UnityPlayer.UnitySendMessage("PinchDrop Glass UI", "ChooseFromKeyboard", "");
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    private volatile float[] prediction;
+    private volatile int inferenceState;
+    public int depthStatus() { return inferenceState; }
+    public float[] takeDepth() {
+        float[] result = prediction;
+        prediction = null;
+        inferenceState = 0;
+        return result;
+    }
+
+    // A single worker owns all native resources. Release them once the static photo is processed.
+    public synchronized void predictDepth(float[] pixels, int width, int height, boolean fill) {
+        if (inferenceState == 1) throw new IllegalStateException("Depth inference busy");
+        inferenceState = 1;
+        new Thread(() -> {
+            long started = android.os.SystemClock.elapsedRealtime();
+            try (InputStream stream = getAssets().open(fill ? "migan.onnx" : "depth-v2.onnx");
+                 ByteArrayOutputStream model = new ByteArrayOutputStream(30000000);
+                 OrtSession.SessionOptions options = new OrtSession.SessionOptions()) {
+                byte[] block = new byte[65536];
+                int n;
+                while ((n = stream.read(block)) != -1) model.write(block, 0, n);
+                options.setIntraOpNumThreads(3);
+                options.setInterOpNumThreads(1);
+                OrtEnvironment env = OrtEnvironment.getEnvironment();
+                try (OrtSession session = env.createSession(model.toByteArray(), options);
+                     OnnxTensor tensor = fill ? unsignedTensor(env,pixels,0,3,width,height)
+                        : OnnxTensor.createTensor(env,FloatBuffer.wrap(pixels),new long[]{1,3,height,width});
+                     OnnxTensor mask = fill ? unsignedTensor(env,pixels,3*width*height,1,width,height) : null) {
+                    java.util.Map<String,OnnxTensor> inputs = new java.util.HashMap<>();
+                    inputs.put(fill ? "image" : session.getInputNames().iterator().next(),tensor);
+                    if (fill) inputs.put("mask",mask);
+                    try (OrtSession.Result output = session.run(inputs)) {
+                        OnnxTensor result = (OnnxTensor)output.get(0);
+                        float[] map = new float[width * height * (fill ? 3 : 1)];
+                        if (fill) {
+                            java.nio.ByteBuffer bytes = result.getByteBuffer();
+                            if (bytes.remaining()!=map.length) throw new IllegalStateException("MI-GAN output shape");
+                            for (int i=0;i<map.length;i++) map[i]=bytes.get() & 255;
+                        } else result.getFloatBuffer().get(map);
+                        prediction = map;
+                    }
+                }
+                Log.i(TAG, (fill ? "MI-GAN " : "Depth Anything V2 ") + width + "x" + height + " in " +
+                    (android.os.SystemClock.elapsedRealtime() - started) + " ms");
+                inferenceState = 2;
+            } catch (Exception | LinkageError failure) {
+                Log.e(TAG, "Depth inference failed", failure);
+                inferenceState = -1;
+            }
+        }, "PhotoDepth").start();
+    }
+
+    private static OnnxTensor unsignedTensor(OrtEnvironment env,float[] data,int start,
+            int channels,int w,int h) throws OrtException {
+        java.nio.ByteBuffer buffer = java.nio.ByteBuffer.allocateDirect(channels*w*h);
+        for (int i=0;i<buffer.capacity();i++) buffer.put((byte)data[start+i]);
+        buffer.flip();
+        return OnnxTensor.createTensor(env,buffer,new long[]{1,channels,h,w},OnnxJavaType.UINT8);
+    }
+
     public void openGalleryImagePicker(String unityObjectName) {
         if (unityObjectName != null && !unityObjectName.isEmpty()) {
             callbackObject = unityObjectName;
@@ -55,6 +147,8 @@ public class PinchDropGameActivity extends UnityPlayerGameActivity {
             return;
         }
 
+        // Return through Android's existing task instead of relaunching Unity.
+        Log.i(TAG, "Picker returned");
         Uri uri = data != null ? data.getData() : null;
         if (resultCode == Activity.RESULT_OK && uri != null) {
             int flags = data.getFlags() &
@@ -95,7 +189,22 @@ public class PinchDropGameActivity extends UnityPlayerGameActivity {
                 }
                 output.write(buffer, 0, count);
             }
-            return output.toByteArray();
+            byte[] raw = output.toByteArray();
+            if (raw.length > 12 && raw[4]=='f' && raw[5]=='t' && raw[6]=='y' && raw[7]=='p') {
+                android.graphics.Bitmap photo = android.graphics.ImageDecoder.decodeBitmap(
+                    android.graphics.ImageDecoder.createSource(java.nio.ByteBuffer.wrap(raw)),
+                    (decoder, info, source) -> {
+                        int w=info.getSize().getWidth(), h=info.getSize().getHeight();
+                        float scale=Math.min(1f,2048f/Math.max(w,h));
+                        decoder.setTargetSize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
+                        decoder.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
+                    });
+                output.reset();
+                photo.compress(android.graphics.Bitmap.CompressFormat.JPEG,97,output);
+                photo.recycle();
+                return output.toByteArray();
+            }
+            return raw;
         } catch (Exception ignored) {
             return null;
         }

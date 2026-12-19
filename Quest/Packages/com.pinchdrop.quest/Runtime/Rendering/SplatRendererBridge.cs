@@ -46,6 +46,14 @@ namespace PinchDrop.Rendering
             Place(_sceneMatrix);
         }
 
+        public void LoadGaussians(List<SplatPoint> points, Texture2D photo)
+        {
+            if (backend != SplatRendererBackend.Preview) { LoadWorld(points); return; }
+            _world.Clear();
+            _world.AddRange(points);
+            previewRenderer.LoadGaussians(points,photo);
+        }
+
         public void LoadWorld(List<SplatPoint> worldPoints)
         {
             _world.Clear();

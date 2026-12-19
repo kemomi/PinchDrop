@@ -34,33 +34,24 @@ namespace PinchDrop.PlatformAdapters.Meta
             ApplyCameraState();
         }
 
+        readonly System.Collections.Generic.List<UnityEngine.XR.ARSubsystems.XRCameraSubsystem> cameras = new();
+        UnityEngine.XR.ARSubsystems.XRCameraSubsystem active;
         private void ApplyCameraState()
         {
-            if (_camera == null)
-                return;
-
-            Color background = _camera.backgroundColor;
-            if (_enabled)
+            if (!_camera) return;
+            if (_enabled && active == null)
             {
-                _camera.clearFlags = CameraClearFlags.SolidColor;
-                background.a = 0f;
+                SubsystemManager.GetSubsystems(cameras);
+                if (cameras.Count > 0) active = cameras[0];
             }
-            else
+            if (active != null && active.running != _enabled)
             {
-                _camera.clearFlags = CameraClearFlags.SolidColor;
-                background.a = 1f;
+                if (_enabled) active.Start(); else active.Stop();
+                Debug.Log("[PinchDrop] Passthrough running=" + active.running);
             }
-            _camera.backgroundColor = background;
-
-            Type managerType = Type.GetType("UnityEngine.XR.ARFoundation.ARCameraManager, Unity.XR.ARFoundation");
-            if (managerType == null)
-                return;
-
-            var manager = _camera.GetComponent(managerType);
-            if (manager == null)
-                return;
-
-            managerType.GetProperty("enabled")?.SetValue(manager, _enabled);
+            _camera.clearFlags = CameraClearFlags.SolidColor;
+            _camera.backgroundColor = _enabled && active != null && active.running ?
+                Color.clear : new Color(.035f,.065f,.14f,1);
         }
     }
 }
