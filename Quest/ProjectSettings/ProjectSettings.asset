@@ -150,9 +150,7 @@ PlayerSettings:
   visionOSBundleVersion: 1.0
   tvOSBundleVersion: 1.0
   bundleVersion: 0.5.0
-  preloadedAssets:
-  - {fileID: 897865352425084113, guid: b946cc0aa1cdb41aaaa5e7daa09aa827, type: 2}
-  - {fileID: -2422789425671901782, guid: bfbc82d80312045ee8f7356190775300, type: 2}
+  preloadedAssets: []
   metroInputSource: 0
   wsaTransparentSwapchain: 0
   xboxOneDisableKinectGpuReservation: 1
