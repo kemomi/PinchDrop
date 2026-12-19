@@ -39,7 +39,8 @@ namespace PinchDrop.UI
         void StylePanel()
         {
             controls = bootstrap.GetComponent<SceneMenuController>();
-            panel.sizeDelta = new Vector2(440,460);
+            foreach(var child in panel.GetComponentsInChildren<Transform>(true))child.gameObject.layer=5;
+            panel.sizeDelta = new Vector2(440,535);
             glass = new Texture2D(256,256,TextureFormat.RGBA32,false);
             glass.wrapMode = TextureWrapMode.Clamp;
             for (int y=0;y<256;y++)
@@ -71,11 +72,96 @@ namespace PinchDrop.UI
                 bootstrap.PassthroughAdapter?.SetEnabled(passthrough);
                 label.text = passthrough ? "蓝色背景  /  Studio" : "透视  /  Mixed Reality";
             });
+            var liveButton = Instantiate(toggle,panel);
+            liveButton.name = "PinchDrop Live";
+            var liveRect = (RectTransform)liveButton.transform;
+            liveRect.anchoredPosition = new Vector2(0,-390);
+            liveRect.sizeDelta = new Vector2(390,80);
+            liveLabel = liveButton.GetComponentInChildren<Text>();
+            liveLabel.resizeTextForBestFit = true;
+            liveLabel.resizeTextMinSize = 12;
+            liveLabel.resizeTextMaxSize = 23;
+            liveLabel.text = "iPhone  ·  Live";
+            liveButton.onClick = new Button.ButtonClickedEvent();
+            liveButton.onClick.AddListener(()=>ToggleLive(""));
             foreach (var button in panel.GetComponentsInChildren<Button>())
             {
                 button.image.sprite = surface;
                 button.image.type = Image.Type.Sliced;
             }
+        }
+
+        Text liveLabel;
+#if UNITY_ANDROID && !UNITY_EDITOR
+        AndroidJavaObject session;
+        Camera liveCamera;
+        RenderTexture liveTarget;
+        Texture2D liveImage;
+        float nextPoll;
+        void StopLive()
+        {
+            if(session==null)return;
+            session.Call("stopLive");
+            session.Dispose();
+            session=null;
+            if(liveLabel)liveLabel.text="iPhone  ·  Live";
+            if(liveCamera)Destroy(liveCamera.gameObject);
+            if(liveTarget)Destroy(liveTarget);
+            if(liveImage)Destroy(liveImage);
+        }
+        void OnApplicationPause(bool paused) { if(paused)StopLive(); }
+        void Update()
+        {
+            if(session==null || Time.unscaledTime<nextPoll)return;
+            nextPoll=Time.unscaledTime+.09f;
+            bool demand=session.Call<bool>("liveDemand",gallery.State.ToString(),gallery.Busy);
+            if(!gallery.Busy)
+            {
+                var bytes=session.Call<byte[]>("takeLivePhoto");
+                if(bytes!=null)gallery.ImportLive(bytes);
+                else {
+                    string key=session.Call<string>("takeLiveCommand");
+                    if(key!=null)controls.PhotoShortcut(key);
+                }
+            }
+            if(!demand || gallery.State!=GalleryImportState.Ready)return;
+            liveCamera.transform.SetPositionAndRotation(gazeCamera.transform.position,gazeCamera.transform.rotation);
+            var previous=RenderTexture.active;
+            try {
+                liveCamera.Render();
+                RenderTexture.active=liveTarget;
+                liveImage.ReadPixels(new Rect(0,0,800,600),0,0,false);
+                session.Call("publishLive",(object)liveImage.EncodeToJPG(82));
+            } finally { RenderTexture.active=previous; }
+        }
+#endif
+        [UnityEngine.Scripting.Preserve]
+        public void ToggleLive(string unused)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if(session!=null){ StopLive(); return; }
+            try {
+                using var unity=new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                session=unity.GetStatic<AndroidJavaObject>("currentActivity");
+                liveLabel.text=session.Call<string>("startLive");
+                liveCamera=new GameObject("Live projection").AddComponent<Camera>();
+                liveCamera.enabled=false;
+                liveCamera.stereoTargetEye=StereoTargetEyeMask.None;
+                liveCamera.fieldOfView=58;
+                liveCamera.aspect=4f/3;
+                liveCamera.clearFlags=CameraClearFlags.SolidColor;
+                liveCamera.backgroundColor=new Color(.035f,.065f,.14f);
+                liveCamera.cullingMask=~(1<<panel.gameObject.layer);
+                if(panel.gameObject.layer==0)liveCamera.cullingMask=~(1<<5);
+                liveTarget=new RenderTexture(800,600,16);
+                liveCamera.targetTexture=liveTarget;
+                liveImage=new Texture2D(800,600,TextureFormat.RGB24,false);
+            } catch(AndroidJavaException ex){
+                StopLive();
+                liveLabel.text="Live unavailable";
+                Debug.LogException(ex);
+            }
+#endif
         }
 
         void Start()
@@ -107,6 +193,9 @@ namespace PinchDrop.UI
 
         void OnDestroy()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            StopLive();
+#endif
             Destroy(surface);
             Destroy(glass);
             if (gallery != null) gallery.StatusChanged -= Status;

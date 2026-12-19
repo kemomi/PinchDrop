@@ -100,13 +100,19 @@ namespace PinchDrop.Core
                 StartCoroutine(ImportSelectedImage(null));
         }
 
-        private IEnumerator ImportSelectedImage(string uri, string path = null, SceneEntry entry = null)
+        public void ImportLive(byte[] jpg)
+        {
+            if (!Busy && jpg != null) StartCoroutine(ImportSelectedImage(null,null,null,jpg));
+        }
+
+        private IEnumerator ImportSelectedImage(string uri, string path = null, SceneEntry entry = null, byte[] upload = null)
         {
             SetState(GalleryImportState.LoadingImage, null);
             yield return null;
 
             byte[] bytes = null;
-            if (uri == null)
+            if (upload != null) bytes=upload;
+            else if (uri == null)
                 yield return StreamingAssetLoader.LoadBytes(path ?? Application.streamingAssetsPath + "/SceneAssets/Phone.jpg", b => bytes = b);
             else bytes = ReadImageBytes(uri);
             if (bytes == null || bytes.Length == 0)
@@ -205,7 +211,7 @@ namespace PinchDrop.Core
 
             SetState(GalleryImportState.Ready, splatCount.ToString());
             // Only the bundled D-key fixture is eligible. Never export gallery images.
-            if (uri == null && path == null) RenderSampleViews();
+            if (uri == null && path == null && upload == null) RenderSampleViews();
         }
 
         private void RenderSampleViews()
